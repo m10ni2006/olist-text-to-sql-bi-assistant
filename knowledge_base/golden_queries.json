@@ -1,0 +1,139 @@
+[
+  {
+    "table_name": "vw_sales_summary",
+    "description": "Pre-joined view of valid e-commerce order items (excluding canceled and unavailable orders) with customer location and product category.",
+    "columns": [
+      "order_id (VARCHAR)",
+      "customer_id (VARCHAR)",
+      "customer_city (VARCHAR)",
+      "customer_state (VARCHAR)",
+      "order_status (VARCHAR)",
+      "order_purchase_timestamp (TIMESTAMP)",
+      "product_id (VARCHAR)",
+      "product_category_name (VARCHAR)",
+      "seller_id (VARCHAR)",
+      "price (DOUBLE)",
+      "freight_value (DOUBLE)",
+      "total_item_value (DOUBLE)"
+    ],
+    "business_rules": [
+      "Use total_item_value (which equals price + freight_value) when asked for total sales or gross order item value unless only item price is requested.",
+      "Already excludes order_status in ('canceled', 'unavailable').",
+      "Use DATE_TRUNC('month', order_purchase_timestamp) for monthly trends in DuckDB."
+    ]
+  },
+  {
+    "table_name": "orders",
+    "description": "Core order table with order status and key order timestamps.",
+    "columns": [
+      "order_id (VARCHAR)",
+      "customer_id (VARCHAR)",
+      "order_status (VARCHAR)",
+      "order_purchase_timestamp (TIMESTAMP)",
+      "order_approved_at (TIMESTAMP)",
+      "order_delivered_carrier_date (TIMESTAMP)",
+      "order_delivered_customer_date (TIMESTAMP)",
+      "order_estimated_delivery_date (TIMESTAMP)"
+    ],
+    "business_rules": [
+      "Join to order_items on orders.order_id = order_items.order_id."
+    ]
+  },
+  {
+    "table_name": "order_items",
+    "description": "Line-item details for each order including product, seller, price, and shipping freight.",
+    "columns": [
+      "order_id (VARCHAR)",
+      "order_item_id (INTEGER)",
+      "product_id (VARCHAR)",
+      "seller_id (VARCHAR)",
+      "shipping_limit_date (TIMESTAMP)",
+      "price (DOUBLE)",
+      "freight_value (DOUBLE)"
+    ],
+    "business_rules": [
+      "Item revenue is price; total item value including freight is price + freight_value."
+    ]
+  },
+  {
+    "table_name": "order_payments",
+    "description": "Payment method, installments, and payment value per order.",
+    "columns": [
+      "order_id (VARCHAR)",
+      "payment_sequential (INTEGER)",
+      "payment_type (VARCHAR)",
+      "payment_installments (INTEGER)",
+      "payment_value (DOUBLE)"
+    ],
+    "business_rules": [
+      "An order can have multiple payment rows; join on order_payments.order_id = orders.order_id."
+    ]
+  },
+  {
+    "table_name": "order_reviews",
+    "description": "Customer review scores (1 to 5) and review timestamps per order.",
+    "columns": [
+      "review_id (VARCHAR)",
+      "order_id (VARCHAR)",
+      "review_score (INTEGER)",
+      "review_creation_date (TIMESTAMP)",
+      "review_answer_timestamp (TIMESTAMP)"
+    ],
+    "business_rules": [
+      "Average review rating is AVG(review_score)."
+    ]
+  },
+  {
+    "table_name": "customers",
+    "description": "Customer location details (city, state, zip prefix).",
+    "columns": [
+      "customer_id (VARCHAR)",
+      "customer_unique_id (VARCHAR)",
+      "customer_zip_code_prefix (INTEGER)",
+      "customer_city (VARCHAR)",
+      "customer_state (VARCHAR)"
+    ],
+    "business_rules": [
+      "Join to orders on customers.customer_id = orders.customer_id."
+    ]
+  },
+  {
+    "table_name": "products",
+    "description": "Product catalog attributes including category name and dimensions.",
+    "columns": [
+      "product_id (VARCHAR)",
+      "product_category_name (VARCHAR)",
+      "product_weight_g (DOUBLE)",
+      "product_length_cm (DOUBLE)",
+      "product_height_cm (DOUBLE)",
+      "product_width_cm (DOUBLE)"
+    ],
+    "business_rules": [
+      "Join to order_items on products.product_id = order_items.product_id."
+    ]
+  },
+  {
+    "table_name": "sellers",
+    "description": "Seller location details (city, state, zip prefix).",
+    "columns": [
+      "seller_id (VARCHAR)",
+      "seller_zip_code_prefix (INTEGER)",
+      "seller_city (VARCHAR)",
+      "seller_state (VARCHAR)"
+    ],
+    "business_rules": [
+      "Join to order_items on sellers.seller_id = order_items.seller_id."
+    ]
+  },
+  {
+    "table_name": "category_translation",
+    "description": "Translation mapping from Portuguese product_category_name to English product_category_name_english.",
+    "columns": [
+      "product_category_name (VARCHAR)",
+      "product_category_name_english (VARCHAR)"
+    ],
+    "business_rules": [
+      "Left join products.product_category_name = category_translation.product_category_name when English category names are requested."
+    ]
+  }
+]
